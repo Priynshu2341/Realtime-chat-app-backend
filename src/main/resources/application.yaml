@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: real-time-messaging-system
 
@@ -21,11 +23,12 @@ spring:
 
 server:
   port: 8080
-  servlet:
-    context-path: /chat
+
 
 aws:
   access-key: ${AWS_ACCESS_KEY}
   secret-key: ${AWS_SECRET_KEY}
   region: ${AWS_REGION}
   bucket-name: ${AWS_BUCKET_NAME}
+
+

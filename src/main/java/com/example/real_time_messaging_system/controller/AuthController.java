@@ -30,7 +30,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
 
 
-    @PostMapping("/register")
+    @PostMapping("/create")
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest request){
         return ResponseEntity.ok(userService.createUser(request));
     }

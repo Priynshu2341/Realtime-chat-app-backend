@@ -43,6 +43,7 @@ public class Message {
     @Enumerated(EnumType.STRING)
     private MessageType messageType;
 
+    @Column(columnDefinition = "TEXT")
     private String mediaUrl;
 
     private LocalDateTime createdAt;
