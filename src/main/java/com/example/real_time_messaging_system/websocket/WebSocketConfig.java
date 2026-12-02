@@ -28,6 +28,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .setAllowedOriginPatterns("*")
                 .withSockJS();
 
+        registry.addEndpoint("/ws-native")
+                .setAllowedOriginPatterns("*");
+
     }
 
     @Override
