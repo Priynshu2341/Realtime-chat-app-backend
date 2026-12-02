@@ -21,10 +21,13 @@ import java.util.UUID;
 public class S3Service {
 
     private final S3Client s3Client;
-    private final S3Presigner s3Presigner;
+
 
     @Value("${aws.bucket-name}")
     private String bucketName;
+
+    @Value("${aws.region}")
+    private String region;
 
 
     public String fileUpload(MultipartFile file) throws IOException {
@@ -38,18 +41,7 @@ public class S3Service {
 
         try {
             s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
-
-            GetObjectRequest getObjectRequest = GetObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(filename)
-                    .build();
-
-            GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
-                    .signatureDuration(Duration.ofMinutes(15))
-                    .getObjectRequest(getObjectRequest)
-                    .build();
-
-            return s3Presigner.presignGetObject(presignRequest).url().toString();
+            return "https://" + bucketName + ".s3." + region + ".amazonaws.com/" + filename;
 
         }catch (S3Exception e) {
             System.err.println("AWS Error Code: " + e.awsErrorDetails().errorCode());
