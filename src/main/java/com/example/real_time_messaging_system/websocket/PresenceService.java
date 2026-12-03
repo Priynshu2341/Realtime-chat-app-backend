@@ -67,22 +67,38 @@ public class PresenceService {
 
 
     }
-
     @EventListener
     public void handleSessionDisconnect(SessionDisconnectEvent event) {
-        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
+
+        StompHeaderAccessor accessor =
+                StompHeaderAccessor.wrap(event.getMessage());
+
         Principal user = accessor.getUser();
-        if (user == null) return;
+
+        log.info("DISCONNECT EVENT RECEIVED. Session ID: {}",
+                accessor.getSessionId());
+
+        if (user == null) {
+            log.warn("Disconnect event received but Principal is null");
+            return;
+        }
+
         String email = user.getName();
-        Long connections = stringRedisTemplate.opsForValue().decrement(getPresenceKey(email));
+
+        log.info("Disconnected from: {}", email);
+
+        Long connections = stringRedisTemplate.opsForValue()
+                .decrement(getPresenceKey(email));
+
         boolean isOffline = connections == null || connections <= 0;
 
         if (isOffline) {
             stringRedisTemplate.delete(getPresenceKey(email));
-            presencePublisher.publish(new PresenceEvent(email,OnlineStatus.OFFLINE));
+
+            presencePublisher.publish(
+                    new PresenceEvent(email, OnlineStatus.OFFLINE)
+            );
         }
-
-
     }
 
     @Scheduled(fixedRate = 15000)
