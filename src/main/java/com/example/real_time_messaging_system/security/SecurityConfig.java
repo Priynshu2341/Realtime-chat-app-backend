@@ -20,6 +20,8 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final CustomOAuth2Service customOAuth2Service;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -28,16 +30,21 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth ->
                         auth
                                 .requestMatchers("/api/v1/auth/**").permitAll()
-                                .requestMatchers("/ws/**","/uploads/**","/**","/ws-native/**").permitAll()
+                                .requestMatchers("/ws/**","/uploads/**","/**","/ws-native/**","/oauth2/**","/login/oauth2/**").permitAll()
                                 .anyRequest().authenticated()
                 )
                 .sessionManagement(sessionManagement ->
-                        sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                        sessionManagement.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                  .exceptionHandling(e ->
                          e
                                  .accessDeniedHandler(jwtAccessDeniedHandler)
                                  .authenticationEntryPoint(jwtAuthenticationEntryPoint)
                  )
+                 .oauth2Login(oauth2 -> oauth2
+                         .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2Service))
+                         .successHandler(oAuth2SuccessHandler))
+
+
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

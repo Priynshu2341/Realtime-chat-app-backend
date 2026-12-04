@@ -4,6 +4,16 @@ spring:
   application:
     name: real-time-messaging-system
 
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: ${CLIENT_ID}
+            client-secret: ${CLIENT_SECRET}
+            scope:
+              - user:email
+
   datasource:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
@@ -13,7 +23,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
 
   data:
     redis:
@@ -23,6 +33,7 @@ spring:
 
 server:
   port: 8080
+  forward-headers-strategy: native
 
 
 aws:

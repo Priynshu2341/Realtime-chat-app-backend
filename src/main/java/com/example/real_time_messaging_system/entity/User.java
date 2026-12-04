@@ -27,11 +27,15 @@ public class User {
     @Column(unique = true,nullable = false)
     private String email;
     @JsonIgnore
+    @Column(nullable = true)
     private String password;
 
     @JsonIgnore
     @OneToMany(mappedBy = "user",cascade = CascadeType.ALL)
     private List<ChatUser> chats;
+
+    @Enumerated(EnumType.STRING)
+    private OAuthProvider provider;
 
     @JsonIgnore
     @OneToMany(mappedBy = "sender",fetch = FetchType.LAZY)
