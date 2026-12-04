@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.data.redis.listener.PatternTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.data.redis.listener.adapter.MessageListenerAdapter;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
@@ -41,10 +42,13 @@ public class RedisConfig {
 
 
     @Bean
-    public RedisMessageListenerContainer redisMessageListenerContainer(RedisConnectionFactory redisConnectionFactory, MessageListenerAdapter presenceListenerAdapter, ChannelTopic presenceTopic) {
+    public RedisMessageListenerContainer redisMessageListenerContainer(RedisConnectionFactory redisConnectionFactory, MessageListenerAdapter presenceListenerAdapter, ChannelTopic presenceTopic
+    ,PresenceExpirationSubscriber subscriber ) {
         RedisMessageListenerContainer redisMessageListenerContainer = new RedisMessageListenerContainer();
         redisMessageListenerContainer.setConnectionFactory(redisConnectionFactory);
+        redisMessageListenerContainer.setTopicSerializer(new StringRedisSerializer());
         redisMessageListenerContainer.addMessageListener(presenceListenerAdapter,presenceTopic);
+        redisMessageListenerContainer.addMessageListener(subscriber,new PatternTopic("__keyevent@0__:expired"));
         return redisMessageListenerContainer;
     }
 }

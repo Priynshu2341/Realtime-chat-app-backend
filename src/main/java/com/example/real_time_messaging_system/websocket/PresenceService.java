@@ -106,6 +106,8 @@ public class PresenceService {
         }
     }
 
+
+
     @PreDestroy
     public void cleanupOnShutdown() {
         log.info("Application shutting down. Cleaning up all presence keys...");
