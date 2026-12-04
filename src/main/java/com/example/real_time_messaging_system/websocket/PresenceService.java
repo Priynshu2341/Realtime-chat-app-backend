@@ -95,7 +95,7 @@ public class PresenceService {
     public void heartbeat(String email) {
         if (isUserOnline(email)) {
             stringRedisTemplate.expire(getOnlineKey(email), PRESENCE_TTL);
-            log.debug("Heartbeat received, TTL refreshed for {}", email);
+            log.info("Heartbeat received, TTL refreshed for {}", email);
         }
     }
 }
