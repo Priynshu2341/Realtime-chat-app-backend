@@ -38,74 +38,64 @@ public class PresenceService {
     private final PresencePublisher presencePublisher;
     private final StringRedisTemplate stringRedisTemplate;
 
-    private final Map<String,String> localSessions = new ConcurrentHashMap<>();
 
-
-    public String getPresenceKey(String email,String sessionId) {
-        return "presence:" + email + ":" + sessionId;
+    public String getOnlineKey(String email) {
+        return "presence:online:" + email;
     }
 
     public boolean isUserOnline(String email) {
-        ScanOptions opts = ScanOptions.scanOptions().match("presence:" + email + ":*").count(100).build();
-        try(Cursor<String> cursor = stringRedisTemplate.scan(opts)){
-            return cursor.hasNext();
-        }
+        return Boolean.TRUE.equals(stringRedisTemplate.hasKey(getOnlineKey(email)));
     }
-
-
 
     @EventListener
     public void handleSessionConnected(SessionConnectedEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
         Principal user = accessor.getUser();
         if (user == null) return;
+
         String email = user.getName();
-        String sessionId = accessor.getSessionId();
 
-        boolean wasOffline = !isUserOnline(email);
-        localSessions.put(sessionId,email);
 
-        stringRedisTemplate.opsForValue().set(getPresenceKey(email,sessionId),"1",PRESENCE_TTL);
+        Long count = stringRedisTemplate.opsForValue().increment(getOnlineKey(email));
 
-        if (wasOffline) {
-            presencePublisher.publish(new PresenceEvent(email,OnlineStatus.ONLINE));
+
+        stringRedisTemplate.expire(getOnlineKey(email), PRESENCE_TTL);
+
+        log.info("User {} connected. Active sessions: {}", email, count);
+
+
+        if (count != null && count == 1) {
+            presencePublisher.publish(new PresenceEvent(email, OnlineStatus.ONLINE));
             eventPublisher.publishEvent(new UserOnlineEvent(email));
         }
-
-
     }
+
     @EventListener
     public void handleSessionDisconnect(SessionDisconnectEvent event) {
-         String sessionId = event.getSessionId();
-         String email = localSessions.remove(sessionId);
-        if (email == null && event.getUser() != null) email = event.getUser().getName();
-        if (email == null) return;
+        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
+        Principal user = accessor.getUser();
+        if (user == null) return;
 
-        stringRedisTemplate.delete(getPresenceKey(email, sessionId));
-        if (!isUserOnline(email)) {
+        String email = user.getName();
+
+
+        Long count = stringRedisTemplate.opsForValue().decrement(getOnlineKey(email));
+
+        log.info("User {} disconnected. Remaining sessions: {}", email, count);
+
+
+        if (count != null && count <= 0) {
+
+            stringRedisTemplate.delete(getOnlineKey(email));
             presencePublisher.publish(new PresenceEvent(email, OnlineStatus.OFFLINE));
         }
-
-
     }
 
-    @Scheduled(fixedRate = 15000)
-    public void refreshPresenceTTL(){
-       localSessions.forEach((sessionId,email) -> {
-               stringRedisTemplate.expire(getPresenceKey(email,sessionId), PRESENCE_TTL);
-                   log.info("Presence refreshed for {} session {}", email, sessionId);
-       }
 
-       );
+    public void heartbeat(String email) {
+        if (isUserOnline(email)) {
+            stringRedisTemplate.expire(getOnlineKey(email), PRESENCE_TTL);
+            log.debug("Heartbeat received, TTL refreshed for {}", email);
+        }
     }
-
-    @PreDestroy
-    public void cleanup() {
-        localSessions.forEach((sessionId, email) -> {
-                stringRedisTemplate.delete(getPresenceKey(email, sessionId));
-
-        });
-
-    }
-
 }
