@@ -1,5 +1,8 @@
 package com.example.real_time_messaging_system.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.MalformedJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.security.SignatureException;
+import java.util.HashMap;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -27,24 +33,42 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String header = request.getHeader("Authorization");
 
-        if (header != null && header.startsWith("Bearer ")){
-            String token =  header.substring(7);
-            String email = jwtUtility.getUsernameFromToken(token);
+        try {
+            String header = request.getHeader("Authorization");
+
+            if (header != null && header.startsWith("Bearer ")){
+                String token =  header.substring(7);
+                String email = jwtUtility.getUsernameFromToken(token);
 
 
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
 
-                if (!jwtUtility.isTokenExpired(token)) {
-                    UsernamePasswordAuthenticationToken auth =  new UsernamePasswordAuthenticationToken(userDetails, null,userDetails.getAuthorities());
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+                    if (!jwtUtility.isTokenExpired(token)) {
+                        UsernamePasswordAuthenticationToken auth =  new UsernamePasswordAuthenticationToken(userDetails, null,userDetails.getAuthorities());
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
                 }
             }
+
+            filterChain.doFilter(request, response);
+        }catch (ExpiredJwtException e){
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+
+            // 2. Write a JSON response so the frontend knows exactly what happened
+            Map<String, String> errorDetails = new HashMap<>();
+            errorDetails.put("error", "Token Expired");
+            errorDetails.put("message", "The access token has expired. Please refresh it.");
+            new ObjectMapper().writeValue(response.getWriter(), errorDetails);
+        }catch (MalformedJwtException e) {
+            // Handle fake or tampered tokens
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"error\": \"Invalid Token\"}");
         }
 
-        filterChain.doFilter(request, response);
 
 
     }

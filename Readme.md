@@ -19,6 +19,7 @@ The application is designed around realtime communication, distributed presence 
 ## Authentication & Security
 
 - JWT Authentication
+- OAuth2 using GitHub
 - Access Token + Refresh Token architecture
 - Secure API authorization using Spring Security
 - Automatic token refresh workflow

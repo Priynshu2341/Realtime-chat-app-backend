@@ -29,8 +29,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth ->
                         auth
-                                .requestMatchers("/api/v1/auth/**").permitAll()
-                                .requestMatchers("/ws/**","/uploads/**","/**","/ws-native/**","/oauth2/**","/login/oauth2/**").permitAll()
+                                .requestMatchers("/api/v1/auth/**","/oauth2/**","/login/oauth2/**","/ws/**").permitAll()
                                 .anyRequest().authenticated()
                 )
                 .sessionManagement(sessionManagement ->
