@@ -53,7 +53,7 @@ services:
 
 
   backend:
-    build: .
+    image: ghcr.io/priynshu2341/realtime-chat-app-backend:latest
     container_name: chat_backend
     restart: unless-stopped
     env_file:
