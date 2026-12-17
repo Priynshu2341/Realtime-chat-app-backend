@@ -39,6 +39,7 @@ public class AuthController {
 
     @PostMapping("/create")
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest request){
+        log.info("Received request to register user {}", request);
         return ResponseEntity.ok(userService.createUser(request));
     }
 
